@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
 version: '3'
 
 vars:
@@ -75,6 +76,8 @@ includes:
       ORB_MACHINE: '{{.ORB_MACHINE}}'
       BENCHMARKS_DIR: '{{.BENCHMARKS_DIR}}'
       COMMIT: '{{.COMMIT}}'
+  codegraph:
+    taskfile: ./taskfiles/codegraph.yml
 
 tasks:
   default:

@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
 version: '3'
 
 # ORB_MACHINE, BENCHMARKS_DIR come from the parent Taskfile.yml via this

@@ -1,0 +1,71 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: '3'
+
+# codegraph (https://github.com/colbymchenry/codegraph) is installed per
+# worktree under .cache/codegraph instead of `npm -g`, so every task here stays
+# inside the repository and runs under the agent sandbox's write rules. The
+# index lives in .codegraph/, which ignores itself.
+
+vars:
+  CODEGRAPH_VERSION: 1.6.5
+  CODEGRAPH_PREFIX: '{{.ROOT_DIR}}/.cache/codegraph'
+  CODEGRAPH: '{{.CODEGRAPH_PREFIX}}/node_modules/.bin/codegraph'
+
+env:
+  # Telemetry is on by default upstream; DO_NOT_TRACK overrides any saved choice.
+  DO_NOT_TRACK: '1'
+
+tasks:
+  install:
+    desc: Install the pinned codegraph CLI into .cache/codegraph
+    status:
+      - test "$({{.CODEGRAPH}} version 2>/dev/null)" = "{{.CODEGRAPH_VERSION}}"
+    cmds:
+      # npm's own cache defaults to ~/.npm, outside the worktree.
+      - npm install --no-save --no-fund --no-audit --cache "{{.ROOT_DIR}}/.cache/npm" --prefix "{{.CODEGRAPH_PREFIX}}" "@colbymchenry/codegraph@{{.CODEGRAPH_VERSION}}"
+
+  init:
+    desc: Build the codegraph index for this worktree (kept out of git)
+    deps: [install]
+    dir: '{{.ROOT_DIR}}'
+    cmds:
+      - '{{.CODEGRAPH}} init --local-only .'
+
+  sync:
+    desc: Update the codegraph index incrementally
+    deps: [install]
+    dir: '{{.ROOT_DIR}}'
+    cmds:
+      - '{{.CODEGRAPH}} sync .'
+
+  status:
+    desc: Show codegraph index statistics and freshness
+    deps: [install]
+    dir: '{{.ROOT_DIR}}'
+    cmds:
+      - '{{.CODEGRAPH}} status .'
+
+  impact:
+    desc: 'What a change to a symbol affects: task codegraph:impact S=symbol [FILE=path]'
+    deps: [install]
+    dir: '{{.ROOT_DIR}}'
+    requires:
+      vars: [S]
+    cmds:
+      - '{{.CODEGRAPH}} impact "{{.S}}" --depth 3 {{if .FILE}}--file "{{.FILE}}"{{end}}'
+
+  callers:
+    desc: 'What calls a symbol: task codegraph:callers S=symbol'
+    deps: [install]
+    dir: '{{.ROOT_DIR}}'
+    requires:
+      vars: [S]
+    cmds:
+      - '{{.CODEGRAPH}} callers "{{.S}}"'
+
+  affected:
+    desc: Test files affected by the changes against main
+    deps: [install]
+    dir: '{{.ROOT_DIR}}'
+    cmds:
+      - git diff --name-only main... | {{.CODEGRAPH}} affected --stdin

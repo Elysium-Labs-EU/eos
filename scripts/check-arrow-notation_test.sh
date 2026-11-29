@@ -22,6 +22,7 @@ cd "$REPO_ROOT"
 GATE="scripts/check-arrow-notation.sh"
 SCRATCH_DIR="scripts/arrownotationscratch"
 SCRATCH_FILE="$SCRATCH_DIR/scratch.md"
+LOG="$SCRATCH_DIR/gate.log"
 
 if [ -e "$SCRATCH_DIR" ]; then
   echo "check-arrow-notation_test: $SCRATCH_DIR already exists; aborting rather than risk clobbering it (this test owns that path exclusively)." >&2
@@ -38,7 +39,7 @@ fail=0
 
 run_case() {
   local label="$1" expect="$2"
-  if bash "$GATE" >/tmp/check-arrow-notation-test.log 2>&1; then
+  if bash "$GATE" >"$LOG" 2>&1; then
     result="pass"
   else
     result="fail"
@@ -47,7 +48,7 @@ run_case() {
     echo "PASS: $label ($result as expected)"
   else
     echo "FAIL: $label -- expected $expect, got $result:"
-    cat /tmp/check-arrow-notation-test.log
+    cat "$LOG"
     fail=1
   fi
 }
