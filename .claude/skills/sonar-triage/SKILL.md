@@ -16,18 +16,24 @@ A skipped scan (Dependabot PR) shows green but analysed nothing; do not read it 
 
 ## Step 1: check the token locally
 
-Needs `SONAR_TOKEN` in the shell (a SonarQube Cloud user token). Never print it.
+The token is a SonarQube Cloud user token stored in macOS Keychain (service `sonarcloud-token`). Never export it globally and never print it.
+Read it inline at the top of every Bash call, so it lives only in that process:
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $SONAR_TOKEN" \
-  https://sonarcloud.io/api/authentication/validate
+SONAR_TOKEN=$(security find-generic-password -a "$USER" -s sonarcloud-token -w) || exit 1
+curl -s -H "Authorization: Bearer $SONAR_TOKEN" https://sonarcloud.io/api/users/current | jq '{isLoggedIn}'
 ```
+Expect `isLoggedIn: true`. Do not use `authentication/validate`: it returns `valid:true` for anonymous requests.
 Use the bearer header, never `?token=` in the URL.
-Network calls need the sandbox off (`dangerouslyDisableSandbox`); the user has approved this for sonarcloud.io.
+
+Keep the sandbox on. Keychain reads work inside it; only the network needs opening.
+Pass `allowed_domains: ["sonarcloud.io"]` on the Bash call. Never use `dangerouslyDisableSandbox` for Sonar calls.
+Every call here is a GET. Writes (`api/issues/do_transition`) only after the user agrees, one issue at a time.
 
 ## Step 2: pull findings
 
 Scope with `pullRequest=<n>` or `branch=<name>`. Omit both for the default branch.
 ```bash
+SONAR_TOKEN=$(security find-generic-password -a "$USER" -s sonarcloud-token -w) || exit 1
 B='https://sonarcloud.io/api'; P='Elysium-Labs-EU_eos'; A="Authorization: Bearer $SONAR_TOKEN"
 curl -s -H "$A" "$B/qualitygates/project_status?projectKey=$P&pullRequest=N"
 curl -s -H "$A" "$B/issues/search?organization=elysium-labs-eu&componentKeys=$P&pullRequest=N&resolved=false&ps=100"
@@ -35,6 +41,7 @@ curl -s -H "$A" "$B/hotspots/search?projectKey=$P&pullRequest=N&status=TO_REVIEW
 curl -s -H "$A" "$B/measures/component?component=$P&pullRequest=N&metricKeys=new_coverage,new_duplicated_lines_density"
 ```
 Parse with `jq`: keep rule, severity, component, line, message.
+`ps=100` caps a page. Check `.total`; for more, add `&p=2` or use `&facets=rules,severities` with `ps=1` for counts.
 
 ## Step 3: verify, then classify
 
