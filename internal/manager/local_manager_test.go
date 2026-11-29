@@ -2880,3 +2880,38 @@ func TestReconcileStartHistory_UnknownDeadEntrySelfHeals(t *testing.T) {
 		t.Errorf("expected the unknown entry to be marked Stopped, got %+v", entries)
 	}
 }
+
+// TestLmAwaitExits_splitsExitedFromStillAlive covers issue #364: after
+// SIGKILL, forceKillServiceLocked must wait for each group to exit, and must
+// report a group still alive at the deadline instead of marking it Stopped.
+func TestLmAwaitExits_splitsExitedFromStillAlive(t *testing.T) {
+	alive := exec.Command("sleep", "30")
+	alive.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if err := alive.Start(); err != nil {
+		t.Fatalf("starting alive process: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = syscall.Kill(-alive.Process.Pid, syscall.SIGKILL)
+		_, _ = alive.Process.Wait()
+	})
+
+	dying := exec.Command("sleep", "30")
+	dying.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if err := dying.Start(); err != nil {
+		t.Fatalf("starting dying process: %v", err)
+	}
+	t.Cleanup(func() { _, _ = dying.Process.Wait() })
+	if err := syscall.Kill(-dying.Process.Pid, syscall.SIGKILL); err != nil {
+		t.Fatalf("SIGKILL dying process: %v", err)
+	}
+
+	pending := map[int]bool{alive.Process.Pid: true, dying.Process.Pid: true}
+	exited, stillAlive := lmAwaitExits(pending, 300*time.Millisecond, 5*time.Millisecond)
+
+	if !exited[dying.Process.Pid] || len(exited) != 1 {
+		t.Errorf("exited = %v, want only %d", exited, dying.Process.Pid)
+	}
+	if !stillAlive[alive.Process.Pid] || len(stillAlive) != 1 {
+		t.Errorf("stillAlive = %v, want only %d", stillAlive, alive.Process.Pid)
+	}
+}
