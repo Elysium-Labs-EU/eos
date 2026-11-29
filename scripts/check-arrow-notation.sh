@@ -44,12 +44,12 @@ while IFS= read -r -d '' f; do
       flag "$f" "$line_no" "HTML arrow entity (${BASH_REMATCH[0]}) in prose, use a plain word instead"
     fi
   done < "$f"
-done < <(find . -name '*.md' \
-  -not -path './node_modules/*' \
-  -not -path './.git/*' \
-  -not -path './.claude/worktrees/*' \
-  -not -path './CHANGELOG.md' \
-  -print0)
+# Tracked plus untracked-but-not-ignored files: gitignored content (local
+# notes, tool installs under .cache/) is not ours to lint.
+done < <(git ls-files -z --cached --others --exclude-standard -- '*.md' \
+  ':!node_modules/**' \
+  ':!.claude/worktrees/**' \
+  ':!CHANGELOG.md')
 
 if [[ "$failed" -ne 0 ]]; then
   exit 1
