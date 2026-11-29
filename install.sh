@@ -184,7 +184,8 @@ extract_tag_name() {
 pick_latest_tag() {
     local json scratch stable
     json="$(cat)"
-    scratch="$(mktemp -d)"
+    # Explicit template: BSD mktemp (macOS) ignores $TMPDIR for a bare `mktemp -d`.
+    scratch="$(mktemp -d "${TMPDIR:-/tmp}/eos-install.XXXXXXXX")"
     printf '%s' "$json" | grep -o '"tag_name"[[:space:]]*:[[:space:]]*"[^"]*"' | sed -E 's/.*"([^"]+)"$/\1/' >"$scratch/tags"
     printf '%s' "$json" | grep -o '"prerelease"[[:space:]]*:[[:space:]]*[a-z]*' | sed -E 's/.*:[[:space:]]*//' >"$scratch/prerelease"
     stable="$(paste -d ' ' "$scratch/prerelease" "$scratch/tags" | awk '$1 == "false" { print $2 }' | sort -V | tail -1)"
