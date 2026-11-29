@@ -12,7 +12,7 @@ on:
         default: "v1.0.0"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   tag-guard:
@@ -20,9 +20,11 @@ jobs:
     steps:
       - name: Get version
         id: version
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
           if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-            echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+            echo "version=${INPUT_VERSION}" >> "$GITHUB_OUTPUT"
           else
             echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
           fi
@@ -63,16 +65,19 @@ jobs:
 
       - name: Get version
         id: version
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
           if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-            echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+            echo "version=${INPUT_VERSION}" >> "$GITHUB_OUTPUT"
           else
             echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
           fi
 
       - name: Validate CHANGELOG entry
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
           # cliff.toml strips the leading "v" in headers: "## [0.0.14]", not "## v0.0.14".
           if ! grep -q "## \[${VERSION#v}\]" CHANGELOG.md; then
             echo "::error::CHANGELOG.md missing entry for $VERSION"
@@ -154,20 +159,24 @@ jobs:
 
       - name: Get version
         id: version
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
           if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-            echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+            echo "version=${INPUT_VERSION}" >> "$GITHUB_OUTPUT"
           else
             echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
           fi
 
       - name: Build binary
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           VERSION_PKG="$(go list -m)/internal/buildinfo"
           CGO_ENABLED=0 GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} \
           go build \
             -ldflags="-s -w \
-              -X '${VERSION_PKG}.Version=${{ steps.version.outputs.version }}' \
+              -X '${VERSION_PKG}.Version=${VERSION}' \
               -X '${VERSION_PKG}.GitCommit=${{ github.sha }}' \
               -X '${VERSION_PKG}.BuildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)'" \
             -o ${{ matrix.artifact }} .
@@ -251,17 +260,20 @@ jobs:
 
       - name: Get version
         id: version
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
           if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-            echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+            echo "version=${INPUT_VERSION}" >> "$GITHUB_OUTPUT"
           else
             echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
           fi
 
       - name: Determine if prerelease
         id: prerelease
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
           if [[ "$VERSION" =~ -[a-zA-Z] ]]; then
             echo "is_prerelease=true" >> $GITHUB_OUTPUT
           else
