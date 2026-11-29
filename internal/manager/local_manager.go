@@ -1359,6 +1359,15 @@ func (m *LocalManager) forceKillServiceLocked(name string) (StopServiceResult, e
 		return StopServiceResult{}, err
 	}
 
+	// SIGKILL is delivered asynchronously: kill(2) returning does not mean the
+	// group has exited. Wait for it before recording Stopped, so a restart
+	// never launches the new instance while the old one still holds its
+	// port (issue #364).
+	exited, stillAlive := lmAwaitExits(stopResult.Pending, sigkillExitTimeout, sigkillExitPollInterval)
+	for pgid := range stillAlive {
+		stopResult.Errored[pgid] = fmt.Sprintf("process group still alive %v after SIGKILL", sigkillExitTimeout)
+	}
+
 	allErrors := stopResult.Errored
 
 	errorErrored := updateProcessHistoryEntriesAsUnknown(m, stopResult.Errored)
@@ -1366,12 +1375,44 @@ func (m *LocalManager) forceKillServiceLocked(name string) (StopServiceResult, e
 
 	forceKilledProcesses := make(map[int]bool)
 	maps.Copy(forceKilledProcesses, stopResult.AlreadyDead)
-	maps.Copy(forceKilledProcesses, stopResult.Pending)
+	maps.Copy(forceKilledProcesses, exited)
 
 	updateErrors := updateProcessHistoryEntriesAsStopped(m, forceKilledProcesses)
 	maps.Copy(allErrors, updateErrors)
 
 	return StopServiceResult{Errored: allErrors, Stopped: forceKilledProcesses}, nil
+}
+
+const (
+	// sigkillExitTimeout bounds how long forceKillServiceLocked waits for a
+	// SIGKILLed group to exit. The kernel tears a killed process down in
+	// milliseconds; a group still alive after this is stuck (e.g. in
+	// uninterruptible sleep) and is reported, not waited on forever.
+	sigkillExitTimeout      = 2 * time.Second
+	sigkillExitPollInterval = 10 * time.Millisecond
+)
+
+// lmAwaitExits polls each pgid in pending until it is no longer alive or
+// timeout passes. It returns the groups that exited and the ones still alive
+// at the deadline.
+func lmAwaitExits(pending map[int]bool, timeout, pollInterval time.Duration) (exited, stillAlive map[int]bool) {
+	exited = make(map[int]bool, len(pending))
+	deadline := time.Now().Add(timeout)
+	for {
+		lmPollPendingExits(pending, exited)
+		if len(exited) == len(pending) || !time.Now().Before(deadline) {
+			break
+		}
+		time.Sleep(pollInterval)
+	}
+
+	stillAlive = make(map[int]bool)
+	for pgid := range pending {
+		if !exited[pgid] {
+			stillAlive[pgid] = true
+		}
+	}
+	return exited, stillAlive
 }
 
 func updateProcessHistoryEntriesAsStopped(m *LocalManager, processes map[int]bool) map[int]string {
