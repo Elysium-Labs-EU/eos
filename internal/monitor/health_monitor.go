@@ -685,7 +685,6 @@ func (hm *HealthMonitor) hmAttemptFailedRestart(ctx context.Context, service *ty
 	backoffConfig := hm.effectiveBackoff(instance)
 	inLoop := instance.FailureLoopCount >= config.HealthCrashLoopThreshold
 
-	// TODO: Do we want to incorporate instance.last_health_check instead process?
 	if !canRestart(restartCount, process.StoppedAt, backoffConfig) {
 		hm.logger.Debug("restart deferred", "service", serviceName, "count", restartCount)
 		return
