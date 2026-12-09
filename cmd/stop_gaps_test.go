@@ -149,8 +149,8 @@ func TestStopCommandStaleDataWarningLogged(t *testing.T) {
 // marker before sending SIGTERM — sending it on a fixed sleep (as
 // TestStopCommandGracePeriod does) races bash's own startup and is flaky: the
 // default (terminate) disposition can still win if the trap isn't installed
-// yet by the time the sleep elapses (see that test's TODO for the same
-// finding); polling for the marker removes the race entirely.
+// yet by the time the sleep elapses (that test has the same exposure);
+// polling for the marker removes the race entirely.
 //
 // Note this test genuinely waits out the grace period: newTestRootCmd's
 // getConfig hardcodes a 5s GracePeriod and does not read SHUTDOWN_GRACE_PERIOD

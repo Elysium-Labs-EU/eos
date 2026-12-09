@@ -195,7 +195,7 @@ prep_fixture() {
 	local src="$1" dst="$2"
 	rm -rf "$dst"
 	mkdir -p "$dst"
-	cp -r --no-preserve=mode,ownership "$src"/. "$dst"/
+	cp -R --no-preserve=mode,ownership "$src"/. "$dst"/
 	rm -rf "$dst"/node_modules "$dst"/dist "$dst"/.next
 
 	# Every fixture ships a placeholder `runtime.path` pointing at a
