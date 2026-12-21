@@ -24,9 +24,10 @@ jobs:
     name: SonarQube Scan
     runs-on: ubuntu-latest
     env:
-      # A Dependabot-triggered run reads the repository's Dependabot secret
-      # store, not the Actions one, so secrets.SONAR_TOKEN is empty there and
-      # the scan cannot authorize. Resolved once at the job level because the
+      # A run without access to SONAR_TOKEN (a fork PR, or a Dependabot PR
+      # when the Dependabot secret store has no copy) cannot authorize, so
+      # the scan is skipped. A Dependabot run reads that store, not the
+      # Actions one: rotate both. Resolved once at the job level because the
       # secrets context is not available to a step-level `if`.
       HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
     steps:
@@ -59,4 +60,4 @@ jobs:
       - name: Note the skipped scan
         if: env.HAS_SONAR_TOKEN != 'true'
         run: |
-          echo "::notice title=SonarQube scan skipped::No SONAR_TOKEN available to this run (expected for Dependabot PRs, which read the Dependabot secret store). Tests and coverage ran; analysis happens on main and in the merge queue."
+          echo "::notice title=SonarQube scan skipped::No SONAR_TOKEN available to this run (fork PR, or missing from the Dependabot secret store). Tests and coverage ran; analysis happens on main after merge."
