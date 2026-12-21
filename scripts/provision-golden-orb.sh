@@ -30,7 +30,7 @@ GO_VERSION="$(sed -n 's/^go \([0-9.]*\)$/\1/p' go.mod)"
 
 log() { echo "[provision-golden-orb] $*"; }
 
-if orb list 2>/dev/null | awk '{print $1}' | grep -qx "$NAME"; then
+if grep -qx "$NAME" < <(orb list 2>/dev/null | awk '{print $1}'); then
 	log "machine $NAME already exists, reprovisioning in place"
 else
 	log "creating $NAME from $DISTRO_VERSION"

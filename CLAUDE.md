@@ -18,51 +18,29 @@ See [style.md](STYLE.md) — Go-FP + data-oriented design guide.
 
 Before changing established design (daemon lifecycle, CI gates, test harness, config/permission model): check `docs/adr/` first. Run `task setup:adr-find Q="concept"` to find the relevant ADR plus related code (ast-grep scan for existing ADR references, GitNexus for related symbols). The `docs/adr/` listing is the full set, and `task setup:adr-find` prints each match with its status.
 
-<!-- gitnexus:start -->
-# GitNexus — Code Intelligence
+<!-- codegraph:start -->
+# Codegraph: Code Intelligence
 
-This project is indexed by GitNexus as **eos** (5611 symbols, 27774 relationships, 483 execution flows).
+Code intelligence runs through `task codegraph:*`, never a global install. The CLI is pinned and installed into `.cache/codegraph`, and the index lives in `.codegraph/` (gitignored, per worktree). Run `task --list` for the current set.
 
-> Index stale? Run `node .gitnexus/run.cjs analyze --index-only` from the project root — it auto-selects an available runner. No `.gitnexus/run.cjs` yet? Bootstrap with `npx`, `bunx`, or `pnpm dlx` — e.g. `bunx gitnexus@latest analyze` (npm 11 npx crash; #1939).
+> Index stale or missing? Run `task codegraph:sync` (incremental) or `task codegraph:init` (full build). `task codegraph:status` shows freshness and pending changes.
 
 ## Always Do
 
-- **MUST run impact analysis before editing.** Use `impact({target: "symbolName", direction: "upstream"})` (MCP) or `node .gitnexus/run.cjs impact "symbolName" --direction upstream --repo .` (CLI fallback); report callers, processes, and risk. Never substitute grep for graph analysis.
-- **MUST analyze graph changes before committing.** Use `detect_changes({scope: "all"})` (MCP) or `node .gitnexus/run.cjs detect-changes --scope all --repo .` (CLI fallback). `partial: true` or `truncated: true` is not a clean check — a zero means unseen, not unaffected; re-run it. For regression review: `detect_changes({scope: "compare", base_ref: "main"})` or `node .gitnexus/run.cjs detect-changes --scope compare --base-ref "main" --repo .`.
-- **MUST warn the user** if impact analysis returns HIGH or CRITICAL risk before proceeding with edits.
-- **MUST treat `risk: UNKNOWN` as unresolved, not as low.** An empty caller set is not evidence the symbol is unused — it can also mean the callers are not resolvable by the index (plain-object property access, dynamic dispatch, cross-language calls). `impact` pairs `UNKNOWN` with a `riskNote` saying so. Confirm with a text search before treating the symbol as safe to change or delete; do not proceed on the strength of a zero.
-- When exploring unfamiliar code, use `query({search_query: "concept"})` to find execution flows instead of grepping. It returns process-grouped results ranked by relevance.
-- When you need full context on a specific symbol — callers, callees, which execution flows it participates in — use `context({name: "symbolName"})`.
-- For security review, `explain({target: "fileOrSymbol"})` lists taint findings (source-to-sink flows; needs `analyze --pdg`).
+- **Run impact analysis before editing a function, method, or type.** `task codegraph:impact S=symbolName [FILE=path]`. Pass `FILE` when the name is ambiguous. Report the callers and affected tests, and say so plainly if the set is large.
+- **Run `task codegraph:sync` before any graph query**, so the answer reflects the working tree.
+- **Before committing, impact-check every changed symbol.** `task codegraph:affected` only diffs `main...HEAD`, so it sees committed changes and misses uncommitted ones. For uncommitted work, run `task codegraph:impact` per changed symbol. After committing, run `task codegraph:affected` for the test files to run.
+- **Use `task codegraph:callers S=symbolName`** to find what calls a symbol instead of grepping.
+- **Treat an empty result as unresolved, not as safe.** The index cannot resolve dynamic dispatch, interface calls through a mock, or cross-language calls. Confirm with a text search before deleting or changing a symbol that shows no callers.
 
 ## Never Do
 
-- NEVER edit a function, class, or method before MCP/CLI impact analysis.
-- NEVER ignore HIGH or CRITICAL risk warnings from impact analysis, and never read `UNKNOWN` as an all-clear — it means the walk could not answer, which is the one verdict that requires confirming by other means.
-- NEVER rename symbols with find-and-replace — use `rename` which understands the call graph.
-- NEVER commit before MCP/CLI graph change analysis.
+- NEVER edit a function or method before running impact analysis on it.
+- NEVER rename symbols with find-and-replace. Check `task codegraph:callers` first and update every caller.
+- NEVER commit before the impact check above.
+- NEVER run the codegraph binary or an `npm install -g` directly. Use the tasks.
 
-## Resources
-
-| Resource | Use for |
-| --- | --- |
-| `gitnexus://repo/eos/context` | Codebase overview, check index freshness |
-| `gitnexus://repo/eos/clusters` | All functional areas |
-| `gitnexus://repo/eos/processes` | All execution flows |
-| `gitnexus://repo/eos/process/{name}` | Step-by-step execution trace |
-
-## CLI
-
-| Task | Read this skill file |
-| --- | --- |
-| Understand architecture / "How does X work?" | `.claude/skills/gitnexus-exploring/SKILL.md` |
-| Blast radius / "What breaks if I change X?" | `.claude/skills/gitnexus-impact-analysis/SKILL.md` |
-| Trace bugs / "Why is X failing?" | `.claude/skills/gitnexus-debugging/SKILL.md` |
-| Rename / extract / split / refactor | `.claude/skills/gitnexus-refactoring/SKILL.md` |
-| Tools, resources, schema reference | `.claude/skills/gitnexus-guide/SKILL.md` |
-| Index, status, clean, wiki CLI commands | `.claude/skills/gitnexus-cli/SKILL.md` |
-
-<!-- gitnexus:end -->
+<!-- codegraph:end -->
 
 <!-- learning:start -->
 # Go Teaching Protocol

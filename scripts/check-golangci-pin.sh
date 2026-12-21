@@ -34,7 +34,7 @@ version="$(tr -d '[:space:]' <"$VERSION_FILE")"
 # tree can start failing on a day nobody touched it. Dependabot does not bump
 # this value -- it only rewrites `uses:` refs -- so the pin is deliberate and
 # has to be exact to mean anything.
-if ! printf '%s' "$version" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+if ! grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' <<<"$version"; then
     fail "${VERSION_FILE} holds '${version}', which is not an exact version (want e.g. v2.12.2)"
 fi
 
@@ -72,7 +72,7 @@ for target in lint fix; do
     ' "$TASKFILE")"
     if [ -z "$recipe" ]; then
         fail "${TASKFILE} has no ${target}: task"
-    elif ! printf '%s\n' "$recipe" | grep -q 'golangci-lint/v2/cmd/golangci-lint@{{.GOLANGCI_LINT_VERSION}}'; then
+    elif ! grep -q 'golangci-lint/v2/cmd/golangci-lint@{{.GOLANGCI_LINT_VERSION}}' <<<"$recipe"; then
         fail "${TASKFILE}'s ${target}: task does not use the pinned golangci-lint invocation"
     fi
 done

@@ -41,9 +41,7 @@ func newInfoCmd(getManager func() manager.ServiceManager) *cobra.Command {
 			processEntry := infoFetchProcessEntry(cmd, cmd.Context(), mgr, serviceName)
 			orphanGroups := infoFetchOrphanGroups(cmd, cmd.Context(), mgr, serviceName)
 
-			// TODO: Is there a way to make the fact the log files only exist on services that have run once more explicit?
 			logPath := infoFetchLogPath(cmd, cmd.Context(), mgr, serviceName, false, serviceInstance)
-			// TODO: Is there a way to make the fact the log files only exist on services that have run once more explicit?
 			errorLogPath := infoFetchLogPath(cmd, cmd.Context(), mgr, serviceName, true, serviceInstance)
 
 			infoPrintProcessSection(cmd, processEntry, orphanGroups)

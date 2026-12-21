@@ -120,3 +120,13 @@ supervised daemon. In one line each, this is now the definition of what
 `task orb:test-fixtures` now backgrounds its `eos run` launches and signals
 them to stop instead of relying on a fire-and-forget `eos api run`, which
 `eos api run` no longer permits in local mode.
+
+`LocalManager.ctx` and the daemon's `ctx` are stored on their structs on
+purpose. Each is the lifetime of its owner, not a request context borrowed
+from a caller: cancelling it is the shutdown signal that stops every service
+launched under it. Passing a context per method instead would tie a service
+to whichever short-lived caller launched it, which is the orphaning and
+premature-kill failure this ADR exists to close. SonarQube rule go:S8242
+("do not store context in a struct") flags both fields; both findings are
+accepted with this paragraph as the reason. A new stored context needs the
+same justification: it must be an owner lifetime, never a per-call one.
