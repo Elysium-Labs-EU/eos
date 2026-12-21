@@ -2,6 +2,24 @@
 
 All notable changes to eos are documented here.
 
+## [0.0.16] - 2026-12-21
+
+### Bug Fixes
+- Resolve runtime.path once at load (#360) ([`87f0ba3`](https://github.com/Elysium-Labs-EU/eos/commit/87f0ba3e81e5059a4628f3329a7c7a2532710bd4))
+- Scope workflow permissions to jobs (#362) ([`dd65a24`](https://github.com/Elysium-Labs-EU/eos/commit/dd65a24f5a7000259ae96da2d25f559cd76dd7b4))
+- Honour TMPDIR for the scratch dir (#363) ([`f6d5f75`](https://github.com/Elysium-Labs-EU/eos/commit/f6d5f75fd7cd7979089cab53e823cc410ff9e9ac))
+- Wait for SIGKILLed groups to exit before restart (#366) ([`e265af8`](https://github.com/Elysium-Labs-EU/eos/commit/e265af8ef1cf4c66c28b28a1c1d8d9bafbdd45c6))
+- Bump go to 1.27.5 and x/net to v0.64.0 (#376) ([`4177ec5`](https://github.com/Elysium-Labs-EU/eos/commit/4177ec56c49a10fb4216865b69ab49442f4ed588))
+
+
+### Maintenance
+- Codegraph tasks, Taskfile schema line, arrow gate scope (#361) ([`5e5aea4`](https://github.com/Elysium-Labs-EU/eos/commit/5e5aea4e02902b7d34c9aff3353eb4629d7017b5))
+- Keep sandbox on for sonar-triage (#365) ([`bd2a770`](https://github.com/Elysium-Labs-EU/eos/commit/bd2a770de3132ba4f70b959bda0bb1be74dd3001))
+- Decide suppress or accept for style rules (#373) ([`7da1d53`](https://github.com/Elysium-Labs-EU/eos/commit/7da1d530d73e3300acd79773389effdc1ec70467))
+- Bump crate-ci/typos from 1.52.2 to 1.53.0 (#369) ([`4f67e65`](https://github.com/Elysium-Labs-EU/eos/commit/4f67e653f410555bcd21b41973150a763567e4e7))
+- Bump the go-dependencies group across 1 directory with 13 updates (#378) ([`9fa5d7d`](https://github.com/Elysium-Labs-EU/eos/commit/9fa5d7d69df5e63beff8251326263097ea5d0176))
+- Bump softprops/action-gh-release from 3.0.4 to 3.0.6 (#377) ([`01a3a84`](https://github.com/Elysium-Labs-EU/eos/commit/01a3a842d0f2d6662b198c7fdb950d4ec17c51c9))
+
 ## [0.0.15] - 2026-11-28
 
 ### Bug Fixes
