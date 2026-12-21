@@ -6,8 +6,8 @@ base_branch: "main"
 # concurrent workers otherwise scatter across three workspaces the supervisor
 # has to hunt for, and ownership already keys off the same workspace id.
 worker_placement: "tab"
-# .gitnexus/ is gitignored, so a fresh worktree has no index and `task setup:adr-find`
-# loses its related-code section. Link the original checkout's rather than
+# .gitnexus/ is gitignored, so a fresh worktree has no index for the GitNexus
+# tools that AGENTS.md points agents at. Link the original checkout's rather than
 # rebuilding one per worker: the index is read-only here and several workers
 # share it concurrently. Never fail worktree creation over it.
 worktree_bootstrap_command: "main=$(dirname \"$(git rev-parse --git-common-dir)\"); if [ -d \"$main/.gitnexus\" ] && [ ! -e .gitnexus ]; then ln -sfn \"$main/.gitnexus\" .gitnexus; fi; exit 0"
