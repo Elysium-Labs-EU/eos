@@ -45,6 +45,15 @@ tasks:
     cmds:
       - '{{.CODEGRAPH}} status .'
 
+  query:
+    desc: 'Search symbols by name or concept: task codegraph:query S=term'
+    deps: [install]
+    dir: '{{.ROOT_DIR}}'
+    requires:
+      vars: [S]
+    cmds:
+      - '{{.CODEGRAPH}} query "{{.S}}" --limit 8'
+
   impact:
     desc: 'What a change to a symbol affects: task codegraph:impact S=symbol [FILE=path]'
     deps: [install]

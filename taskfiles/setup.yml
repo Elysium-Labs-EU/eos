@@ -121,8 +121,8 @@ tasks:
         fi
       - echo "--- code comments citing an ADR (ast-grep) ---"
       # Both enrichment sections degrade to a notice rather than failing the task:
-      # ast-grep is an optional host tool, and .gitnexus/ is gitignored so it is
-      # absent from every git worktree. Exiting non-zero there would withhold the
+      # ast-grep is an optional host tool, and .codegraph/ is gitignored so it is
+      # absent from a fresh git worktree. Exiting non-zero there would withhold the
       # ADR list above, which is the part that always works and the reason to run
       # this at all.
       - |
@@ -131,10 +131,11 @@ tasks:
         else
           echo "  (skipped: ast-grep not installed — brew install ast-grep)"
         fi
-      - echo "--- related code via GitNexus ---"
+      - echo "--- related symbols (codegraph) ---"
       - |
-        if test -f .gitnexus/run.cjs; then
-          node .gitnexus/run.cjs augment "{{.Q}}" 2>&1 | { grep -v '^Progress:\|^\[WARN\]\|node_modules\|^Packages:\|^\+\+' || true; }
+        if test -d .codegraph; then
+          { {{.TASK_EXE}} --silent codegraph:sync >/dev/null && {{.TASK_EXE}} --silent codegraph:query S="{{.Q}}"; } ||
+            echo "  (codegraph query failed, see above)"
         else
-          echo "  (skipped: no .gitnexus index here — npx gitnexus analyze)"
+          echo "  (skipped: no codegraph index here; run task codegraph:init)"
         fi
