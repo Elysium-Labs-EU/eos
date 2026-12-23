@@ -62,6 +62,8 @@ includes:
       GOBIN: '{{.GOBIN}}'
       INSTALL_PATH: '{{.INSTALL_PATH}}'
       GOLANGCI_LINT_CACHE: '{{.GOLANGCI_LINT_CACHE}}'
+  docs:
+    taskfile: ./taskfiles/docs.yml
   release:
     taskfile: ./taskfiles/release.yml
     vars:
@@ -111,6 +113,7 @@ tasks:
       - task: lint:govulncheck
       - task: lint:secrets
       - task: gates:check-arrow-notation
+      - task: docs:check
       - echo "All CI checks passed!"
 
   ci-full:
