@@ -88,6 +88,18 @@ jobs:
       - name: Run CI gate
         run: task ci
 
+      # Warn only: a newly published upstream CVE must not block PRs or the
+      # merge queue. release.yml is where findings fail.
+      - name: Vulnerability report (warning only)
+        if: ${{ !cancelled() }}
+        run: |
+          report="$RUNNER_TEMP/govulncheck.txt"
+          if ! task lint:govulncheck > "$report" 2>&1; then
+            echo "::warning title=govulncheck::Findings or scan error, see the job summary. This does not block the PR."
+            { echo "## govulncheck"; echo '```'; cat "$report"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          cat "$report"
+
   integration-test:
     name: Integration Test (root + systemd)
     runs-on: ubuntu-latest

@@ -85,13 +85,15 @@ tasks:
       - task --list
     silent: true
 
+  # lint:govulncheck is deliberately not part of ci: an upstream CVE must not
+  # block unrelated PRs. ci.yml reports it as a warning, release.yml gates on it.
   ci:
     desc: Run all CI checks locally
     # Must be cmds: with explicit sequential task: calls, never deps: — Task
     # runs a deps: array concurrently, not left-to-right like Make's
     # prerequisite list. The Makefile equivalent (`ci: test verify-mod lint sg
     # nilcheck typos shellcheck test-coverage-check crap check-diff-size
-    # check-plugin-api-diff check-golangci-pin govulncheck secrets`) runs
+    # check-plugin-api-diff check-golangci-pin secrets`) runs
     # strictly in order; porting it as deps: would race unrelated test runs
     # against each other (e.g. contention on coverage.out) and drop
     # fail-fast-in-order behavior.
@@ -108,7 +110,6 @@ tasks:
       - task: gates:check-diff-size
       - task: gates:check-plugin-api-diff
       - task: lint:check-golangci-pin
-      - task: lint:govulncheck
       - task: lint:secrets
       - task: gates:check-arrow-notation
       - echo "All CI checks passed!"

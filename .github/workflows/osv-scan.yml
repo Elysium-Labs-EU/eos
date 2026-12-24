@@ -22,10 +22,11 @@ on:
   schedule:
     - cron: "0 6 * * 1"
   workflow_dispatch:
+  # release.yml calls this as a hard gate.
+  workflow_call:
 
 permissions:
   contents: read
-  pull-requests: read
 
 jobs:
   osv-scan:
@@ -41,5 +42,19 @@ jobs:
           chmod +x osv-scanner
           ./osv-scanner --version
 
+      # On pull requests findings only warn. Push, schedule, dispatch and the
+      # release call fail on them.
       - name: Run OSV Scanner
-        run: ./osv-scanner scan --lockfile=go.mod
+        run: |
+          report="$RUNNER_TEMP/osv.txt"
+          status=0
+          ./osv-scanner scan --lockfile=go.mod > "$report" 2>&1 || status=$?
+          cat "$report"
+          if [ "$status" -ne 0 ]; then
+            { echo "## OSV Scanner"; echo '```'; cat "$report"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+              echo "::warning title=OSV Scanner::Findings or scan error, see the job summary. This does not block the PR."
+              exit 0
+            fi
+          fi
+          exit "$status"
