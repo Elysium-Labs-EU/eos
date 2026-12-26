@@ -120,6 +120,43 @@ Rules, no exceptions:
   Context with backstory the Decision doesn't need, but a genuinely tangled
   decision earns a genuinely longer file. There's no fixed line target.
 
+## Adversarial review
+
+Every new ADR, and every edit to a `Proposed` one, gets a review by a separate
+agent before you commit it or report it done.
+
+- Spawn a fresh `general-purpose` agent with `model: "sonnet"`. Not a fork: a
+  fork inherits your reasoning and will agree with it.
+- Give it the file path and the prompt below. Don't summarize your reasoning or
+  say what you expect it to find.
+
+```text
+Review the ADR at <path> as an adversary. Assume it is wrong and try to show it.
+Do not edit any file.
+
+- Run `git fetch`, then read the ADRs in docs/adr/ here and on the default
+  branch. Report any that the new one duplicates, contradicts or narrows
+  without saying so.
+- Check every factual claim against the code. Quote file and line for each
+  claim that is false or unproven.
+- Look for cases the Decision does not cover, or that the code does not follow.
+- Challenge the Rejected section: invented alternatives, missing real ones,
+  weak reasons.
+- Check the format rules in .claude/skills/adr/SKILL.md.
+
+Report findings ranked by severity, each with its evidence. Say "no findings"
+if there are none.
+```
+
+- Verify each finding yourself. Fix what holds and drop what does not.
+- A duplicate means no new file. A conflict means the new ADR says what it
+  supersedes.
+- If the fixes change the Decision, run the review again.
+- Tell the user what the review found, what you changed and what you dismissed.
+- If no agent can be spawned, say the ADR is unreviewed.
+- A file that is not committed yet is still editable, even at `Status:
+  Accepted`.
+
 ## Repo plumbing to check/add alongside the first ADR
 
 If the target repo doesn't already have an `adr-find` task, add one when
@@ -248,3 +285,4 @@ Status: Accepted
       explicitly in its Decision section.
 - [ ] Nothing written to `docs/adr/index.md` (don't create it).
 - [ ] Bullets, not paragraphs, in every section.
+- [ ] A sonnet agent did the adversarial review and its findings are handled.
