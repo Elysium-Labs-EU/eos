@@ -13,7 +13,7 @@ tasks:
       - go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@{{.GOLANGCI_LINT_VERSION}} run --timeout=5m
 
   nilcheck:
-    desc: 'Static nil-pointer safety analysis (requires: go install go.uber.org/nilaway/cmd/nilaway@latest)'
+    desc: 'Static nil-pointer safety analysis (requires: task setup:setup)'
     cmds:
       - echo "Running nilaway nil pointer analysis..."
       - 'command -v nilaway >/dev/null 2>&1 || { echo "nilaway not found. Run: task setup:setup"; exit 1; }'
@@ -50,7 +50,7 @@ tasks:
       - find rules -name '*.yml' | sort
 
   secrets:
-    desc: 'Scan working tree and history for leaked secrets (requires: go install github.com/zricethezav/gitleaks/v8@latest)'
+    desc: 'Scan working tree and history for leaked secrets (requires: task setup:setup)'
     cmds:
       - 'command -v gitleaks >/dev/null 2>&1 || { echo "gitleaks not found. Run: task setup:setup"; exit 1; }'
       - gitleaks detect --source . --no-banner --redact

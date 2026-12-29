@@ -41,7 +41,7 @@ tasks:
   diff:
     desc: Compare two latest memory snapshots with benchstat
     cmds:
-      - 'command -v benchstat >/dev/null 2>&1 || { echo "benchstat not found: go install golang.org/x/perf/cmd/benchstat@latest"; exit 1; }'
+      - 'command -v benchstat >/dev/null 2>&1 || { echo "benchstat not found. Run: task setup:setup"; exit 1; }'
       - |
         files=$(ls -t {{.BENCHMARKS_DIR}}/mem.*.txt 2>/dev/null | head -2)
         if [ "$(echo "$files" | wc -w)" -lt 2 ]; then echo "Need >=2 snapshots — run bench:mem on two commits"; exit 1; fi

@@ -32,18 +32,19 @@ tasks:
           echo "Installing lefthook $version..."
           go install "github.com/evilmartians/lefthook/v2@v$version"
         fi
-      - task: install-tool-go
-        vars: {NAME: nilaway, DESC: "nilaway (nil pointer static analysis)", INSTALL: "go install go.uber.org/nilaway/cmd/nilaway@latest"}
-      - task: install-tool-go
-        vars: {NAME: go-crap, DESC: "go-crap (change-risk analysis)", INSTALL: "go install github.com/padiazg/go-crap@latest"}
-      - task: install-tool-go
-        vars: {NAME: gitleaks, DESC: "gitleaks (secret scanning)", INSTALL: "go install github.com/zricethezav/gitleaks/v8@latest"}
-      - task: install-tool-go
-        vars: {NAME: govulncheck, INSTALL: "go install golang.org/x/vuln/cmd/govulncheck@latest"}
-      - task: install-tool-go
-        vars: {NAME: apidiff, DESC: "apidiff (plugin API breaking-change detection)", INSTALL: "go install golang.org/x/exp/cmd/apidiff@latest"}
-      - task: install-tool-go
-        vars: {NAME: benchstat, DESC: "benchstat (benchmark comparison)", INSTALL: "go install golang.org/x/perf/cmd/benchstat@latest"}
+      # devtools/go.mod is the single source of these versions.
+      - task: install-tool-pinned
+        vars: {NAME: nilaway, MODULE: go.uber.org/nilaway, PKG: go.uber.org/nilaway/cmd/nilaway}
+      - task: install-tool-pinned
+        vars: {NAME: go-crap, MODULE: github.com/padiazg/go-crap, PKG: github.com/padiazg/go-crap}
+      - task: install-tool-pinned
+        vars: {NAME: gitleaks, MODULE: github.com/zricethezav/gitleaks/v8, PKG: github.com/zricethezav/gitleaks/v8}
+      - task: install-tool-pinned
+        vars: {NAME: govulncheck, MODULE: golang.org/x/vuln, PKG: golang.org/x/vuln/cmd/govulncheck}
+      - task: install-tool-pinned
+        vars: {NAME: apidiff, MODULE: golang.org/x/exp, PKG: golang.org/x/exp/cmd/apidiff}
+      - task: install-tool-pinned
+        vars: {NAME: benchstat, MODULE: golang.org/x/perf, PKG: golang.org/x/perf/cmd/benchstat}
       - task: install-tool-cargo
         vars:
           NAME: typos
@@ -54,20 +55,19 @@ tasks:
       - lefthook install
       - echo "Setup complete."
 
-  # Presence-only check ("command -v $NAME"), installed via "go install".
-  # Covers nilaway, go-crap, gitleaks, govulncheck, apidiff, benchstat —
-  # none of these pin a version the way golangci-lint does.
-  install-tool-go:
+  # Reinstalls when the binary on PATH was built from a different version of
+  # MODULE than devtools/go.mod requires.
+  install-tool-pinned:
     internal: true
-    vars:
-      DESC: '{{.DESC | default .NAME}}'
     cmds:
       - |
-        if command -v {{.NAME}} >/dev/null 2>&1; then
-          echo "{{.NAME}} already installed, skipping"
+        want=$(awk -v m="{{.MODULE}}" '$1 == m && $2 {print $2}' devtools/go.mod)
+        have=$(go version -m "$(command -v {{.NAME}} || true)" 2>/dev/null | awk '$1 == "mod" {print $3}' || true)
+        if [ -n "$want" ] && [ "$have" = "$want" ]; then
+          echo "{{.NAME}} $want already installed, skipping"
         else
-          echo "Installing {{.DESC}}..."
-          {{.INSTALL}}
+          echo "Installing {{.NAME}} $want..."
+          go -C devtools install {{.PKG}}
         fi
 
   # Presence-only check, installed via "cargo install", with a fallback message
