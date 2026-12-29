@@ -123,3 +123,8 @@ tasks:
     cmds:
       - echo "Running check-arrow-notation.sh end-to-end self-test..."
       - bash scripts/check-arrow-notation_test.sh
+
+  check-adr-ids:
+    desc: Fail if two decision records under docs/adr share an id
+    cmds:
+      - bash scripts/check-adr-ids.sh

@@ -38,10 +38,14 @@ scheme, section order, status vocabulary — every time.
 - Never coordinate a number with anyone. The timestamp self-allocates; two
   authors writing ADRs in the same repo at the same time simply get
   different filenames. A same-minute collision is a plain git add/add
-  conflict, same as any other simultaneous add of the same filename —
-  resolve it by bumping one file's id by one minute (re-run `date`, or add
-  a minute by hand) and renaming just that file. Don't renumber, rename, or
-  otherwise touch the other side.
+  conflict only when the slugs are also the same. With different slugs the
+  files differ, git reports nothing, and both can land with one id. Before
+  you commit, check that no other file in `docs/adr/` (here and on the
+  default branch) starts with your id: `ls docs/adr | grep "^<id>-"`. If one
+  does, bump your own uncommitted file's id by one minute and rename just
+  that file. Don't renumber, rename, or otherwise touch the other side. If
+  the repo has a `check-adr-ids` gate, it fails on any shared id, except an
+  old pair named in its allow-list; never add a new pair to that list.
 - `<slug>` is a short kebab-case phrase from the title.
 - Older repos may still carry legacy ids in other shapes (sequential
   `0001-`, or date-only `YYYY-MM-DD-`) from before this convention was

@@ -112,6 +112,7 @@ tasks:
       - task: lint:check-golangci-pin
       - task: lint:secrets
       - task: gates:check-arrow-notation
+      - task: gates:check-adr-ids
       - echo "All CI checks passed!"
 
   ci-full:
