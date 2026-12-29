@@ -23,7 +23,7 @@ PKG="${CHECK_API_DIFF_PKG:-./internal/types}"
 PKG_DIR="${PKG#./}"
 
 command -v apidiff >/dev/null 2>&1 || {
-  echo "apidiff not found. Run: go install golang.org/x/exp/cmd/apidiff@latest" >&2
+  echo "apidiff not found. Run: task setup:setup" >&2
   exit 1
 }
 

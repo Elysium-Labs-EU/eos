@@ -16,7 +16,7 @@ THRESHOLD="${GO_CRAP_THRESHOLD:-20}"
 BASE="${GO_CRAP_BASE:-origin/main}"
 
 command -v go-crap >/dev/null 2>&1 || {
-  echo "go-crap not found. Run: go install github.com/padiazg/go-crap@latest" >&2
+  echo "go-crap not found. Run: task setup:setup" >&2
   exit 1
 }
 
