@@ -39,7 +39,8 @@ fi
 
 TMP_JSON="$(mktemp -t gocrap.XXXXXX)"
 trap 'rm -f "$TMP_JSON"' EXIT
-go-crap scan . --exclude '.*_test\.go' --format json -o "$TMP_JSON"
+# "./..." and not ".": go-crap treats "." as the root package only.
+go-crap scan ./... --exclude '.*_test\.go' --format json -o "$TMP_JSON"
 
 python3 - "$DIFF_BASE" "$THRESHOLD" "$TMP_JSON" <<'PY'
 import json, re, subprocess, sys
@@ -118,21 +119,21 @@ def _is_cobra_builder(e):
 # the JSON "function" key (Receiver is emitted separately too, but "function"
 # -- what this script actually reads -- is always the combined dotted form).
 OS_INTEGRATION_EXEMPT = {
-    ("internal/process/daemon.go", "*daemon.wait", 526),
-    ("internal/procutil/procutil_linux.go", "platformCPUTime", 67),
-    ("internal/monitor/health_monitor.go", "*HealthMonitor.isProcessAlive", 827),
+    ("internal/process/daemon.go", "*daemon.wait", 532),
+    ("internal/procutil/procutil_linux.go", "platformCPUTime", 68),
+    ("internal/monitor/health_monitor.go", "*HealthMonitor.isProcessAlive", 1017),
     ("internal/ownership/ownership.go", "Align", 83),
-    ("cmd/system.go", "installUpdatedBinary", 1769),
+    ("cmd/system_update.go", "installUpdatedBinary", 406),
     ("internal/process/daemon.go", "StartStandaloneDaemon", 67),
     ("internal/process/daemon.go", "bootService", 136),
     ("internal/process/daemon.go", "newStandaloneDaemon", 355),
     ("internal/process/peercred_linux.go", "peerUID", 16),
     ("internal/process/peercred_darwin.go", "peerUID", 16),
     ("internal/process/peercred_other.go", "peerUID", 15),
-    ("internal/manager/local_manager.go", "*LocalManager.pipeToLogFile", 528),
-    ("internal/manager/local_manager.go", "*LocalManager.pipeToErrorLogFile", 571),
-    ("cmd/daemon.go", "systemdDaemonController.Stop", 206),
-    ("internal/manager/sink_process.go", "*sinkProcess.runOnce", 149),
+    ("internal/manager/local_manager.go", "*LocalManager.pipeToLogFile", 578),
+    ("internal/manager/local_manager.go", "*LocalManager.pipeToErrorLogFile", 624),
+    ("cmd/daemon.go", "*systemdDaemonController.Stop", 253),
+    ("internal/manager/sink_process.go", "*sinkProcess.runOnce", 155),
 }
 
 def _is_os_integration_exempt(e):
