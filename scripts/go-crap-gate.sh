@@ -43,11 +43,25 @@ trap 'rm -f "$TMP_JSON"' EXIT
 go-crap scan ./... --exclude '.*_test\.go' --format json -o "$TMP_JSON"
 
 python3 - "$DIFF_BASE" "$THRESHOLD" "$TMP_JSON" <<'PY'
-import json, re, subprocess, sys
+import json, os, re, subprocess, sys
 
 diff_base = sys.argv[1]
 threshold = float(sys.argv[2])
 entries = json.load(open(sys.argv[3]))["entries"]
+
+# go-crap may report absolute paths (or paths under a symlinked/mounted
+# workspace, as in the CI container). Git diff paths are repo-relative, so
+# normalize every entry to repo-relative form or nothing ever matches.
+repo_root = os.path.realpath(subprocess.run(
+    ["git", "rev-parse", "--show-toplevel"],
+    capture_output=True, text=True, check=True,
+).stdout.strip())
+for e in entries:
+    f = e["file"]
+    if os.path.isabs(f):
+        e["file"] = os.path.relpath(os.path.realpath(f), repo_root)
+    elif f.startswith("./"):
+        e["file"] = f[2:]
 
 # Non-test Go files changed vs the base.
 changed_files = [
@@ -145,6 +159,13 @@ for f, lines in changed_lines.items():
         e = owner(f, L)
         if e:
             touched_funcs[(e["file"], e["function"], e["line"])] = e
+
+if changed_lines and not touched_funcs:
+    known = {e["file"] for e in entries}
+    if not any(f in known for f in changed_lines):
+        print(f"go-crap-gate: warning: {len(entries)} scanned function(s) but none in "
+              f"the changed files {sorted(changed_lines)}; sample scanned paths: "
+              f"{sorted(known)[:3]}", file=sys.stderr)
 
 bad = [e for e in touched_funcs.values()
        if e["crap"] > threshold
